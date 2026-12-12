@@ -1,6 +1,7 @@
 package net.valcheff.villagersremember;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -378,6 +379,10 @@ public final class ErrandService {
 	}
 
 	public static void sound(ServerPlayer player, SoundEvent sound) {
+		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.NEUTRAL, 0.8f, 1.0f);
+	}
+
+	public static void sound(ServerPlayer player, Holder<SoundEvent> sound) {
 		player.level().playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.NEUTRAL, 0.8f, 1.0f);
 	}
 }

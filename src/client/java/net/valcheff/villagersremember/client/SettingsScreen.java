@@ -267,7 +267,7 @@ public class SettingsScreen extends Screen {
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 			graphics.centeredText(font, text, getContentXMiddle(), getContentY() + (getContentHeight() - 9) / 2, 0xFFFFFFFF);
 		}
 
@@ -292,11 +292,11 @@ public class SettingsScreen extends Screen {
 		}
 
 		@Override
-		public void extractContent(GuiGraphicsExtractor graphics, int mouseX, int mouseY, boolean hovered, float partialTick) {
+		public void extractContent(GuiGraphicsExtractor graphics, boolean hovered) {
 			int y = getContentY() + (getContentHeight() - 9) / 2;
-			graphics.text(font, font.substrByWidth(label, ROW_WIDTH - FIELD_WIDTH - 8).getString(), getContentX(), y, 0xFFFFFFFF);
+			graphics.text(font, font.substrByWidth(label, ROW_WIDTH - FIELD_WIDTH - 8).getString(Component.STRING_SIZE_LIMIT), getContentX(), y, 0xFFFFFFFF);
 			widget.setPosition(getContentRight() - FIELD_WIDTH, getContentY());
-			widget.extractRenderState(graphics, mouseX, mouseY, partialTick);
+			widget.extractRenderState(graphics);
 		}
 
 		@Override

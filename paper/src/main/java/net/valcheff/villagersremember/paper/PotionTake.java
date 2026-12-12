@@ -18,7 +18,7 @@ final class PotionTake extends Slot {
 	private final Slot slot;
 
 	PotionTake(Slot slot) {
-		super(slot.container, slot.getContainerSlot(), slot.x, slot.y);
+		super(slot.container, slot.getContainerSlot(), slot.x, slot.y, slot.getSection());
 		this.slot = slot;
 		this.index = slot.index;
 	}

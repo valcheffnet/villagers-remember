@@ -16,7 +16,7 @@ final class StonecutterTake extends Slot {
 	private final ServerPlayer player;
 
 	StonecutterTake(Slot slot, ServerPlayer player) {
-		super(slot.container, slot.getContainerSlot(), slot.x, slot.y);
+		super(slot.container, slot.getContainerSlot(), slot.x, slot.y, slot.getSection());
 		this.slot = slot;
 		this.player = player;
 		this.index = slot.index;

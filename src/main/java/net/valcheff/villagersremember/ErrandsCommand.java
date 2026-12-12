@@ -1,13 +1,13 @@
 package net.valcheff.villagersremember;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.DoubleArgument;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.StringArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.valcheff.villagersremember.ui.Chronicle;
@@ -52,34 +52,34 @@ public final class ErrandsCommand {
 			})
 			// Dialog buttons; tokens are only valid for the dialog that is open.
 			.then(Commands.literal("click")
-				.then(Commands.argument("token", StringArgumentType.word())
+				.then(Commands.argument("token", StringArgument.word())
 					.executes(ctx -> DialogActions.run(ctx.getSource().getPlayerOrException(),
-						StringArgumentType.getString(ctx, "token")) ? 1 : 0)))
+						StringArgument.getString(ctx, "token")) ? 1 : 0)))
 			.then(Commands.literal("input")
-				.then(Commands.argument("token", StringArgumentType.word())
+				.then(Commands.argument("token", StringArgument.word())
 					.executes(ctx -> DialogActions.runInput(ctx.getSource().getPlayerOrException(),
-						StringArgumentType.getString(ctx, "token"), "") ? 1 : 0)
-					.then(Commands.argument("text", StringArgumentType.greedyString())
+						StringArgument.getString(ctx, "token"), "") ? 1 : 0)
+					.then(Commands.argument("text", StringArgument.greedyString())
 						.executes(ctx -> DialogActions.runInput(ctx.getSource().getPlayerOrException(),
-							StringArgumentType.getString(ctx, "token"), StringArgumentType.getString(ctx, "text")) ? 1 : 0))))
+							StringArgument.getString(ctx, "token"), StringArgument.getString(ctx, "text")) ? 1 : 0))))
 			.then(Commands.literal("book")
 				.executes(ctx -> {
 					Chronicle.open(ctx.getSource().getPlayerOrException());
 					return 1;
 				}))
 			.then(Commands.literal("track")
-				.then(Commands.argument("errand", StringArgumentType.greedyString())
+				.then(Commands.argument("errand", StringArgument.greedyString())
 					.executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
-						ErrandService.track(player, StringArgumentType.getString(ctx, "errand"));
+						ErrandService.track(player, StringArgument.getString(ctx, "errand"));
 						Chronicle.open(player);
 						return 1;
 					})))
 			.then(Commands.literal("village")
 				.executes(ctx -> villageInfo(ctx.getSource()))
 				.then(Commands.literal("name")
-					.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
-					.then(Commands.argument("name", StringArgumentType.greedyString())
+					.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+					.then(Commands.argument("name", StringArgument.greedyString())
 						.executes(ctx -> {
 							ServerPlayer player = ctx.getSource().getPlayerOrException();
 							var village = VillageRegistry.get(ctx.getSource().getServer()).villageAt(player.level().dimension(), player.blockPosition());
@@ -87,13 +87,13 @@ public final class ErrandsCommand {
 								ctx.getSource().sendFailure(Component.literal("You are not in a village"));
 								return 0;
 							}
-							village.get().name = StringArgumentType.getString(ctx, "name");
+							village.get().name = StringArgument.getString(ctx, "name");
 							VillageRegistry.get(ctx.getSource().getServer()).setDirty();
 							ctx.getSource().sendSuccess(() -> Component.literal("Village renamed to " + village.get().name), true);
 							return 1;
 						}))))
 			.then(Commands.literal("emeralds")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.executes(ctx -> {
 					boolean on = ErrandsConfig.INSTANCE.emeraldRewards;
 					ctx.getSource().sendSuccess(() -> Component.literal(on
@@ -104,22 +104,22 @@ public final class ErrandsCommand {
 				.then(Commands.literal("on").executes(ctx -> emeralds(ctx.getSource(), true)))
 				.then(Commands.literal("off").executes(ctx -> emeralds(ctx.getSource(), false))))
 			.then(Commands.literal("xp")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.executes(ctx -> {
 					double m = ErrandsConfig.INSTANCE.xpMultiplier;
 					ctx.getSource().sendSuccess(() -> Component.literal("Experience multiplier: x" + m), false);
 					return (int) Math.round(m * 100);
 				})
-				.then(Commands.argument("multiplier", DoubleArgumentType.doubleArg(0, 10))
+				.then(Commands.argument("multiplier", DoubleArgument.doubleArg(0, 10))
 					.executes(ctx -> {
-						double m = DoubleArgumentType.getDouble(ctx, "multiplier");
+						double m = DoubleArgument.getDouble(ctx, "multiplier");
 						ErrandsConfig.INSTANCE.xpMultiplier = m;
 						ErrandsConfig.save();
 						ctx.getSource().sendSuccess(() -> Component.literal("Experience from errands, contracts and village orders: x" + m), true);
 						return 1;
 					})))
 			.then(Commands.literal("reload")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.executes(ctx -> {
 					ErrandsConfig.load();
 					Lang.load();
@@ -128,7 +128,7 @@ public final class ErrandsCommand {
 					return 1;
 				}))
 			.then(Commands.literal("reset")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
 					.executes(ctx -> {
 						ServerPlayer target = EntityArgument.getPlayer(ctx, "player");

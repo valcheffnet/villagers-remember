@@ -244,11 +244,11 @@ public final class ActionHooks {
 		if (o.target().isEmpty()) return false;
 		Identifier id = Identifier.parse(o.target());
 		if (o.tag()) {
-			return level.structureManager().getStructureWithPieceAt(pos, TagKey.create(Registries.STRUCTURE, id)).isValid();
+			return level.structureManager().getStructureWithPieceAt(pos, TagKey.create(Registries.STRUCTURE, id)) != null;
 		}
 		var structure = level.registryAccess().lookupOrThrow(Registries.STRUCTURE).get(ResourceKey.create(Registries.STRUCTURE, id));
 		if (structure.isEmpty()) return false;
 		HolderSet<Structure> set = HolderSet.direct(structure.get());
-		return level.structureManager().getStructureWithPieceAt(pos, set).isValid();
+		return level.structureManager().getStructureWithPieceAt(pos, set) != null;
 	}
 }

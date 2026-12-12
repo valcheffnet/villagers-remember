@@ -1,18 +1,24 @@
 package net.valcheff.villagersremember;
 
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.StringArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -33,6 +39,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 /**
  * Operator commands for testing and for server admins. Villages and villagers are named the way the target player
@@ -57,102 +64,102 @@ public final class AdminCommands {
 	public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
 		dispatcher.register(Commands.literal("errands")
 			.then(Commands.literal("rep")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
-					.then(Commands.argument("village", StringArgumentType.string()).suggests(VILLAGES)
+					.then(Commands.argument("village", StringArgument.string()).suggests(VILLAGES)
 						.then(Commands.literal("show").executes(ctx -> show(ctx.getSource(), player(ctx), village(ctx))))
 						.then(Commands.literal("villager")
-							.then(Commands.argument("villager", StringArgumentType.string()).suggests(VILLAGERS)
-								.then(Commands.literal("set").then(Commands.argument("points", IntegerArgumentType.integer(-500, 100000))
-									.executes(ctx -> setVillager(ctx, IntegerArgumentType.getInteger(ctx, "points"), -1))))
-								.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgumentType.integer(0, Reputation.MAX_TIER))
-									.executes(ctx -> setVillager(ctx, Reputation.VILLAGER_TIERS[IntegerArgumentType.getInteger(ctx, "tier")],
-										IntegerArgumentType.getInteger(ctx, "tier")))))
+							.then(Commands.argument("villager", StringArgument.string()).suggests(VILLAGERS)
+								.then(Commands.literal("set").then(Commands.argument("points", IntegerArgument.integer(-500, 100000))
+									.executes(ctx -> setVillager(ctx, IntegerArgument.getInteger(ctx, "points"), -1))))
+								.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, Reputation.MAX_TIER))
+									.executes(ctx -> setVillager(ctx, Reputation.VILLAGER_TIERS[IntegerArgument.getInteger(ctx, "tier")],
+										IntegerArgument.getInteger(ctx, "tier")))))
 								.then(Commands.literal("reset").executes(ctx -> setVillager(ctx, 0, 0)))))
 						.then(Commands.literal("village")
-							.then(Commands.literal("set").then(Commands.argument("points", IntegerArgumentType.integer(-500, 100000))
-								.executes(ctx -> setVillage(ctx, IntegerArgumentType.getInteger(ctx, "points")))))
-							.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgumentType.integer(0, Reputation.MAX_TIER))
-								.executes(ctx -> setVillage(ctx, Reputation.VILLAGE_TIERS[IntegerArgumentType.getInteger(ctx, "tier")]))))
+							.then(Commands.literal("set").then(Commands.argument("points", IntegerArgument.integer(-500, 100000))
+								.executes(ctx -> setVillage(ctx, IntegerArgument.getInteger(ctx, "points")))))
+							.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, Reputation.MAX_TIER))
+								.executes(ctx -> setVillage(ctx, Reputation.VILLAGE_TIERS[IntegerArgument.getInteger(ctx, "tier")]))))
 							.then(Commands.literal("reset").executes(ctx -> setVillage(ctx, 0))))
 						.then(Commands.literal("all")
-							.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgumentType.integer(0, Reputation.MAX_TIER))
-								.executes(ctx -> allTier(ctx.getSource(), player(ctx), village(ctx), IntegerArgumentType.getInteger(ctx, "tier")))))
+							.then(Commands.literal("tier").then(Commands.argument("tier", IntegerArgument.integer(0, Reputation.MAX_TIER))
+								.executes(ctx -> allTier(ctx.getSource(), player(ctx), village(ctx), IntegerArgument.getInteger(ctx, "tier")))))
 							.then(Commands.literal("reset").executes(ctx -> allReset(ctx.getSource(), player(ctx), village(ctx))))))))
 			.then(Commands.literal("standing")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
-					.then(Commands.argument("tier", IntegerArgumentType.integer(0, Reputation.MAX_TIER))
+					.then(Commands.argument("tier", IntegerArgument.integer(0, Reputation.MAX_TIER))
 						.executes(ctx -> {
 							ServerPlayer target = player(ctx);
-							return allTier(ctx.getSource(), target, here(target), IntegerArgumentType.getInteger(ctx, "tier"));
+							return allTier(ctx.getSource(), target, here(target), IntegerArgument.getInteger(ctx, "tier"));
 						}))))
 			.then(Commands.literal("give")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
-					.then(Commands.argument("village", StringArgumentType.string()).suggests(VILLAGES)
-						.then(Commands.argument("villager", StringArgumentType.string()).suggests(VILLAGERS)
-							.then(Commands.argument("errand", StringArgumentType.string()).suggests(ERRANDS)
+					.then(Commands.argument("village", StringArgument.string()).suggests(VILLAGES)
+						.then(Commands.argument("villager", StringArgument.string()).suggests(VILLAGERS)
+							.then(Commands.argument("errand", StringArgument.string()).suggests(ERRANDS)
 								.executes(AdminCommands::give))))))
 			.then(Commands.literal("villager")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.literal("levelup")
 					.executes(ctx -> levelUp(ctx.getSource(), nearestVillager(ctx.getSource()), 1))
-					.then(Commands.argument("levels", IntegerArgumentType.integer(1, 4))
-						.executes(ctx -> levelUp(ctx.getSource(), nearestVillager(ctx.getSource()), IntegerArgumentType.getInteger(ctx, "levels")))))
+					.then(Commands.argument("levels", IntegerArgument.integer(1, 4))
+						.executes(ctx -> levelUp(ctx.getSource(), nearestVillager(ctx.getSource()), IntegerArgument.getInteger(ctx, "levels")))))
 				// By name: /errands villager <village> <villager> levelup [levels], names as the one typing sees them.
-				.then(Commands.argument("village", StringArgumentType.string()).suggests(VILLAGES)
-					.then(Commands.argument("villager", StringArgumentType.string()).suggests(VILLAGERS)
+				.then(Commands.argument("village", StringArgument.string()).suggests(VILLAGES)
+					.then(Commands.argument("villager", StringArgument.string()).suggests(VILLAGERS)
 						.then(Commands.literal("levelup")
 							.executes(ctx -> levelUp(ctx.getSource(), namedVillager(ctx), 1))
-							.then(Commands.argument("levels", IntegerArgumentType.integer(1, 4))
-								.executes(ctx -> levelUp(ctx.getSource(), namedVillager(ctx), IntegerArgumentType.getInteger(ctx, "levels"))))))))
+							.then(Commands.argument("levels", IntegerArgument.integer(1, 4))
+								.executes(ctx -> levelUp(ctx.getSource(), namedVillager(ctx), IntegerArgument.getInteger(ctx, "levels"))))))))
 			.then(Commands.literal("treasury")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
 					.executes(ctx -> treasury(ctx.getSource(), player(ctx)))))
 			.then(Commands.literal("villages")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.executes(ctx -> villages(ctx.getSource())))
 			.then(Commands.literal("finish")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
 					.executes(ctx -> finish(ctx.getSource(), player(ctx), false))
 					.then(Commands.literal("items").executes(ctx -> finish(ctx.getSource(), player(ctx), true)))))
 			.then(Commands.literal("fame")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
 					.executes(ctx -> fame(ctx.getSource(), player(ctx), null, 0))
-					.then(Commands.literal("set").then(Commands.argument("points", IntegerArgumentType.integer(0, 1000000))
-						.executes(ctx -> fame(ctx.getSource(), player(ctx), "set", IntegerArgumentType.getInteger(ctx, "points")))))
-					.then(Commands.literal("add").then(Commands.argument("points", IntegerArgumentType.integer(1, 1000000))
-						.executes(ctx -> fame(ctx.getSource(), player(ctx), "add", IntegerArgumentType.getInteger(ctx, "points")))))))
+					.then(Commands.literal("set").then(Commands.argument("points", IntegerArgument.integer(0, 1000000))
+						.executes(ctx -> fame(ctx.getSource(), player(ctx), "set", IntegerArgument.getInteger(ctx, "points")))))
+					.then(Commands.literal("add").then(Commands.argument("points", IntegerArgument.integer(1, 1000000))
+						.executes(ctx -> fame(ctx.getSource(), player(ctx), "add", IntegerArgument.getInteger(ctx, "points")))))))
 			.then(Commands.literal("order")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
-				.then(Commands.argument("village", StringArgumentType.string()).suggests(VILLAGES)
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+				.then(Commands.argument("village", StringArgument.string()).suggests(VILLAGES)
 					.executes(ctx -> order(ctx.getSource(), village(ctx), null, 0))
 					.then(Commands.literal("add").then(Commands.argument("player", EntityArgument.player())
-						.then(Commands.argument("amount", IntegerArgumentType.integer(1, 100000))
-							.executes(ctx -> order(ctx.getSource(), village(ctx), player(ctx), IntegerArgumentType.getInteger(ctx, "amount"))))))))
+						.then(Commands.argument("amount", IntegerArgument.integer(1, 100000))
+							.executes(ctx -> order(ctx.getSource(), village(ctx), player(ctx), IntegerArgument.getInteger(ctx, "amount"))))))))
 			.then(Commands.literal("patron")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
-				.then(Commands.argument("village", StringArgumentType.string()).suggests(VILLAGES)
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+				.then(Commands.argument("village", StringArgument.string()).suggests(VILLAGES)
 					.executes(ctx -> patron(ctx.getSource(), village(ctx), false))
 					.then(Commands.literal("clear").executes(ctx -> patron(ctx.getSource(), village(ctx), true)))))
 			.then(Commands.literal("legend")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
-					.then(Commands.argument("profession", StringArgumentType.word())
-						.suggests((ctx, builder) -> SharedSuggestionProvider.suggest(Legends.professions(), builder))
-						.executes(ctx -> legend(ctx.getSource(), player(ctx), StringArgumentType.getString(ctx, "profession"))))))
+					.then(Commands.argument("profession", StringArgument.word())
+						.suggests(serverSide((source, ctx, builder) -> SuggestionContext.suggest(Legends.professions(), builder)))
+						.executes(ctx -> legend(ctx.getSource(), player(ctx), StringArgument.getString(ctx, "profession"))))))
 			.then(Commands.literal("trust")
-				.requires(Commands.hasPermission(Commands.LEVEL_ADMINS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
 				.then(Commands.argument("player", EntityArgument.player())
-					.then(Commands.argument("village", StringArgumentType.string()).suggests(VILLAGES)
+					.then(Commands.argument("village", StringArgument.string()).suggests(VILLAGES)
 						.executes(ctx -> trust(ctx.getSource(), player(ctx), village(ctx), null, false))
 						.then(Commands.literal("reset").executes(ctx -> trust(ctx.getSource(), player(ctx), village(ctx), null, true)))
 						.then(Commands.literal("add")
-							.then(Commands.argument("villager", StringArgumentType.string()).suggests(VILLAGERS)
+							.then(Commands.argument("villager", StringArgument.string()).suggests(VILLAGERS)
 								.executes(ctx -> trust(ctx.getSource(), player(ctx), village(ctx),
 									villager(ctx, player(ctx), village(ctx)), false))))))));
 	}
@@ -254,12 +261,25 @@ public final class AdminCommands {
 	}
 
 	/** The player named in the command while typing it, else the one typing, for suggestions. */
-	private static ServerPlayer viewer(CommandContext<CommandSourceStack> ctx) {
+	private static ServerPlayer viewer(CommandSourceStack source, CommandContext<?> ctx) {
 		try {
-			return EntityArgument.getPlayer(ctx, "player");
+			return ctx.getArgument("player", EntitySelector.class).findSinglePlayer(source);
 		} catch (Exception e) {
-			return ctx.getSource().getPlayer();
+			return source.getPlayer();
 		}
+	}
+
+	/** A suggestion worked out on the server, as the player typing the command. */
+	private interface ServerSuggestion {
+		CompletableFuture<Suggestions> suggest(CommandSourceStack source, CommandContext<?> ctx, SuggestionsBuilder builder)
+			throws CommandSyntaxException;
+	}
+
+	/** The client asks the server for these suggestions; the console gets the server's own source. */
+	private static SuggestionProvider<CommandSourceStack> serverSide(ServerSuggestion suggestion) {
+		return SuggestionProviders.serverOnly((server, ctx, builder) -> suggestion.suggest(
+			ctx.getSource().entity() instanceof ServerPlayer typing ? typing.createCommandSourceStack() : server.createCommandSourceStack(),
+			ctx, builder));
 	}
 
 	private static VillageRegistry.Village here(ServerPlayer target) throws CommandSyntaxException {
@@ -268,19 +288,23 @@ public final class AdminCommands {
 	}
 
 	/** The player named in the command, or the one typing it when the command names none. */
-	private static ServerPlayer playerOrSelf(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
+	private static ServerPlayer playerOrSelf(CommandSourceStack source, CommandContext<?> ctx) throws CommandSyntaxException {
 		try {
-			return EntityArgument.getPlayer(ctx, "player");
+			return ctx.getArgument("player", EntitySelector.class).findSinglePlayer(source);
 		} catch (IllegalArgumentException noArgument) {
-			return ctx.getSource().getPlayerOrException();
+			return source.getPlayerOrException();
 		}
 	}
 
 	private static VillageRegistry.Village village(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-		ServerPlayer target = playerOrSelf(ctx);
-		String arg = StringArgumentType.getString(ctx, "village");
+		return village(ctx.getSource(), ctx);
+	}
+
+	private static VillageRegistry.Village village(CommandSourceStack source, CommandContext<?> ctx) throws CommandSyntaxException {
+		ServerPlayer target = playerOrSelf(source, ctx);
+		String arg = StringArgument.getString(ctx, "village");
 		if (arg.equalsIgnoreCase("here")) return here(target);
-		VillageRegistry registry = VillageRegistry.get(ctx.getSource().getServer());
+		VillageRegistry registry = VillageRegistry.get(source.getServer());
 		// An id: "3", or "#3" in quotes.
 		String id = arg.startsWith("#") ? arg.substring(1) : arg;
 		if (!id.isEmpty() && id.chars().allMatch(Character::isDigit)) {
@@ -293,15 +317,15 @@ public final class AdminCommands {
 		throw new SimpleCommandExceptionType(Component.literal("No village called " + arg)).create();
 	}
 
-	private static final SuggestionProvider<CommandSourceStack> VILLAGES = (ctx, builder) -> {
+	private static final SuggestionProvider<CommandSourceStack> VILLAGES = serverSide((source, ctx, builder) -> {
 		List<String> out = new ArrayList<>();
 		out.add("here");
-		ServerPlayer viewer = viewer(ctx);
-		for (VillageRegistry.Village v : VillageRegistry.get(ctx.getSource().getServer()).all()) {
+		ServerPlayer viewer = viewer(source, ctx);
+		for (VillageRegistry.Village v : VillageRegistry.get(source.getServer()).all()) {
 			out.add(viewer != null ? StringArgumentType.escapeIfRequired(ErrandText.villageName(viewer, v.center)) : String.valueOf(v.id));
 		}
-		return SharedSuggestionProvider.suggest(out, builder);
-	};
+		return SuggestionContext.suggest(out, builder);
+	});
 
 	/** Residents of the village with the name the player sees, made unique where needed. */
 	public static Map<String, VillageRegistry.Resident> residentNames(MinecraftServer server, ServerPlayer viewer, VillageRegistry.Village village) {
@@ -332,23 +356,23 @@ public final class AdminCommands {
 		return out;
 	}
 
-	private static final SuggestionProvider<CommandSourceStack> VILLAGERS = (ctx, builder) -> {
-		ServerPlayer viewer = viewer(ctx);
+	private static final SuggestionProvider<CommandSourceStack> VILLAGERS = serverSide((source, ctx, builder) -> {
+		ServerPlayer viewer = viewer(source, ctx);
 		if (viewer == null) return builder.buildFuture();
 		try {
-			VillageRegistry.Village village = village(ctx);
+			VillageRegistry.Village village = village(source, ctx);
 			List<String> out = new ArrayList<>();
-			for (String name : residentNames(ctx.getSource().getServer(), viewer, village).keySet()) out.add(StringArgumentType.escapeIfRequired(name));
-			return SharedSuggestionProvider.suggest(out, builder);
+			for (String name : residentNames(source.getServer(), viewer, village).keySet()) out.add(StringArgumentType.escapeIfRequired(name));
+			return SuggestionContext.suggest(out, builder);
 		} catch (CommandSyntaxException e) {
 			return builder.buildFuture();
 		}
-	};
+	});
 
-	private static VillageRegistry.Resident villager(CommandContext<CommandSourceStack> ctx, ServerPlayer target,
+	private static VillageRegistry.Resident villager(CommandContext<?> ctx, ServerPlayer target,
 	                                                 VillageRegistry.Village village) throws CommandSyntaxException {
-		String arg = StringArgumentType.getString(ctx, "villager");
-		Map<String, VillageRegistry.Resident> names = residentNames(ctx.getSource().getServer(), target, village);
+		String arg = StringArgument.getString(ctx, "villager");
+		Map<String, VillageRegistry.Resident> names = residentNames(target.level().getServer(), target, village);
 		for (Map.Entry<String, VillageRegistry.Resident> e : names.entrySet()) {
 			if (e.getKey().equalsIgnoreCase(arg)) return e.getValue();
 		}
@@ -357,17 +381,17 @@ public final class AdminCommands {
 			+ (similar.isEmpty() ? "" : ", did you mean " + String.join(" or ", similar) + "?"))).create();
 	}
 
-	private static final SuggestionProvider<CommandSourceStack> ERRANDS = (ctx, builder) -> {
-		ServerPlayer viewer = viewer(ctx);
+	private static final SuggestionProvider<CommandSourceStack> ERRANDS = serverSide((source, ctx, builder) -> {
+		ServerPlayer viewer = viewer(source, ctx);
 		if (viewer == null) return builder.buildFuture();
 		try {
-			VillageRegistry.Resident r = villager(ctx, viewer, village(ctx));
-			return SharedSuggestionProvider.suggest(ErrandGenerator.taskNames(r.profession).keySet().stream()
+			VillageRegistry.Resident r = villager(ctx, viewer, village(source, ctx));
+			return SuggestionContext.suggest(ErrandGenerator.taskNames(r.profession).keySet().stream()
 				.map(StringArgumentType::escapeIfRequired).toList(), builder);
 		} catch (CommandSyntaxException e) {
 			return builder.buildFuture();
 		}
-	};
+	});
 
 	// ---- commands ----
 
@@ -376,7 +400,7 @@ public final class AdminCommands {
 		ServerPlayer target = player(ctx);
 		VillageRegistry.Village village = village(ctx);
 		VillageRegistry.Resident r = villager(ctx, target, village);
-		String name = StringArgumentType.getString(ctx, "errand");
+		String name = StringArgument.getString(ctx, "errand");
 		var tasks = ErrandGenerator.taskNames(r.profession);
 		ErrandPools.Task task = tasks.get(name);
 		if (task == null) {
@@ -390,7 +414,7 @@ public final class AdminCommands {
 				+ ErrandsConfig.INSTANCE.maxActiveErrands + " at most)"));
 			return 0;
 		}
-		String villagerName = StringArgumentType.getString(ctx, "villager");
+		String villagerName = StringArgument.getString(ctx, "villager");
 		ctx.getSource().sendSuccess(() -> Component.literal(target.getScoreboardName() + " took ")
 			.append(ErrandText.task(target, errand).withStyle(ChatFormatting.YELLOW))
 			.append(" from " + villagerName + " (T" + errand.tier() + ")"), true);
@@ -413,7 +437,7 @@ public final class AdminCommands {
 		else if (trials > 0) state.trialsPassed.put(r.id, trials);
 		int tier = Reputation.villagerTier(state, r.id);
 		done(data, target);
-		String name = StringArgumentType.getString(ctx, "villager");
+		String name = StringArgument.getString(ctx, "villager");
 		ctx.getSource().sendSuccess(() -> Component.literal(target.getScoreboardName() + " with " + name + ": ")
 			.append(ErrandText.stars(tier)).append(" " + points + " points, ")
 			.append(Lang.tr(target, "rep.villager." + tier).withColor(ErrandText.tierColor(tier))), true);
@@ -521,13 +545,13 @@ public final class AdminCommands {
 	}
 
 	private static Villager namedVillager(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-		ServerPlayer viewer = playerOrSelf(ctx);
+		ServerPlayer viewer = playerOrSelf(ctx.getSource(), ctx);
 		VillageRegistry.Village village = village(ctx);
 		VillageRegistry.Resident r = villager(ctx, viewer, village);
 		ServerLevel level = ctx.getSource().getServer().getLevel(village.center.dimension());
 		var entity = level != null ? Villages.loaded(level, r.id) : null;
 		if (entity == null) {
-			throw new SimpleCommandExceptionType(Component.literal(StringArgumentType.getString(ctx, "villager")
+			throw new SimpleCommandExceptionType(Component.literal(StringArgument.getString(ctx, "villager")
 				+ " is not loaded; go closer to the village")).create();
 		}
 		return entity;

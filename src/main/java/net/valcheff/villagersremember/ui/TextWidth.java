@@ -80,7 +80,7 @@ public final class TextWidth {
 			case PlainTextContents text -> text(text.text(), style);
 			case TranslatableContents tr -> translated(tr, style, lang);
 			case ObjectContents ignored -> sprite;
-			default -> text(component.getContents().visit(s -> Optional.of(s)).orElse(""), style);
+			default -> text(component.getContents().visitUnbounded(s -> Optional.of(s)).orElse(""), style);
 		};
 		for (Component sibling : component.getSiblings()) w += walk(sibling, style, lang);
 		return w;

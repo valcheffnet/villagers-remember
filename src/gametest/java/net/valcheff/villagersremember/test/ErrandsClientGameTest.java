@@ -1,6 +1,7 @@
 package net.valcheff.villagersremember.test;
 
 import com.google.gson.JsonPrimitive;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.blay09.mods.waystones.api.WaystoneKinds;
 import net.blay09.mods.waystones.api.WaystoneOrigin;
@@ -23,6 +24,7 @@ import net.minecraft.client.gui.screens.dialog.WaitingForResponseScreen;
 import net.minecraft.client.gui.screens.inventory.BookViewScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.input.KeyEvent;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -587,7 +589,7 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 			press(context, label -> label.contains("Errand chronicle"));
 			context.waitFor(mc -> mc.gui.screen() instanceof BookViewScreen, 60);
 			context.takeScreenshot("book-1");
-			context.runOnClient(mc -> mc.gui.screen().keyPressed(new KeyEvent(262, 0, 0)));
+			context.runOnClient(mc -> mc.gui.screen().keyPressed(new KeyEvent(262, 0, 0, false)));
 			context.waitTicks(3);
 			context.takeScreenshot("book-2");
 			closeScreen(context);
@@ -771,7 +773,7 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 			List<Integer> widths = new ArrayList<>();
 			for (FormattedText line : mc.font.getSplitter().splitLines(message.contents(), 10000,
 				Style.EMPTY)) {
-				if (!line.getString().isBlank()) widths.add(mc.font.width(line));
+				if (!line.getString(Component.STRING_SIZE_LIMIT).isBlank()) widths.add(mc.font.width(line));
 			}
 			if (widths.size() < 2) return "too few lines " + widths;
 			if (widths.stream().distinct().count() != 1) return "widths differ " + widths;
@@ -1146,7 +1148,7 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 		closeScreen(context);
 		context.runOnClient(mc -> mc.player.connection.sendCommand("errands book"));
 		context.waitFor(mc -> mc.gui.screen() instanceof BookViewScreen, 60);
-		context.runOnClient(mc -> mc.gui.screen().keyPressed(new KeyEvent(262, 0, 0)));
+		context.runOnClient(mc -> mc.gui.screen().keyPressed(new KeyEvent(262, 0, 0, false)));
 		context.waitTicks(3);
 		context.takeScreenshot("book-3-fame");
 		closeScreen(context);
@@ -1844,7 +1846,10 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 		String result = sp.getServer().computeOnServer(server -> {
 			var plain = player(server).createCommandSourceStack().withPermission(PermissionSet.NO_PERMISSIONS);
 			var gamemaster = player(server).createCommandSourceStack().withPermission(LevelBasedPermissionSet.GAMEMASTER);
-			var root = server.getCommands().getDispatcher().getRoot().getChild("errands");
+			// The server keeps only the parse and suggestion trees; the mod's commands registered on their own show the same checks.
+			CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
+			VillagersRemember.registerCommands(dispatcher);
+			var root = dispatcher.getRoot().getChild("errands");
 			if (root == null || !root.canUse(plain)) return "/errands not open to players";
 			Set<String> open = new TreeSet<>();
 			for (var child : root.getChildren()) {
@@ -2199,7 +2204,7 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 			result = "no stonecutter menu";
 		} else {
 			menu.getSlot(StonecutterMenu.INPUT_SLOT).set(new ItemStack(Items.STONE, 5));
-			for (int i = 0; i < menu.getNumberOfVisibleRecipes() && !menu.getSlot(StonecutterMenu.RESULT_SLOT).getItem().is(Items.STONE_SLAB); i++) {
+			for (int i = 0; i < menu.getVisibleRecipes().size() && !menu.getSlot(StonecutterMenu.RESULT_SLOT).getItem().is(Items.STONE_SLAB); i++) {
 				menu.clickMenuButton(player, i);
 			}
 			if (!menu.getSlot(StonecutterMenu.RESULT_SLOT).getItem().is(Items.STONE_SLAB)) {

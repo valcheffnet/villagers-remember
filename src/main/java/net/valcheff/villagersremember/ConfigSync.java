@@ -4,7 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.Commands;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -112,7 +112,7 @@ public final class ConfigSync {
 	}
 
 	public static boolean canEdit(PermissionSet permissions) {
-		return Commands.LEVEL_ADMINS.check(permissions);
+		return CommandPermissionLevels.LEVEL_ADMINS.check(permissions);
 	}
 
 	/** Uses and saves the settings if allowed. Every change is written to the server log. */
