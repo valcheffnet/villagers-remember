@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1-beta
+
+- Runs on Minecraft 26.4 too, on Fabric, NeoForge and Paper. NeoForge for 26.4 is still in beta and Paper's 26.4 builds are alphas, so try it on a copy of the world first.
+- On Paper, the plugin wrote a ClassCastException to the log every time another plugin opened its own menu, for example the origin picker in Origins Reborn. Nothing else went wrong, it was only log spam. Fixed on every Minecraft version (issue #1).
+
 ## 0.14.0-beta
 
 - The mod now speaks German, Spanish, French, Brazilian Portuguese and Russian, besides English and Bulgarian. Each player gets their own game language: dialogs, quests, chat, the sidebar, advancements and the settings screen. Players with Mexican Spanish, Portuguese from Portugal and other close languages get the nearest one. Maur0 (Mauro0805) checked the Spanish and Brazilian Portuguese.
