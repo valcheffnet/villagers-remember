@@ -258,7 +258,9 @@ final class PaperEvents implements Listener {
 	@EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
 	public void opened(InventoryOpenEvent event) {
 		if (!(event.getPlayer() instanceof CraftPlayer bukkit)) return;
-		AbstractContainerMenu menu = ((CraftInventoryView<?, ?>) event.getView()).getHandle();
+		// Another plugin's own inventory has a view of its own class, and is none of the screens below.
+		if (!(event.getView() instanceof CraftInventoryView<?, ?> view)) return;
+		AbstractContainerMenu menu = view.getHandle();
 		if (menu instanceof BrewingStandMenu) {
 			for (int i = 0; i < 3; i++) {
 				Slot slot = menu.slots.get(i);
