@@ -9,6 +9,7 @@ import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -89,6 +90,8 @@ public final class ErrandsConfig {
 	 * (Dungeons and Taverns' rolled chart, for clients with that mod) or "auto" (dnt when that mod is installed).
 	 */
 	public String chartLook = "auto";
+	/** With Country Roads installed, villages without a name of their own take the one on its signposts. */
+	public boolean useCountryRoadsNames = true;
 	/** Waystones of KawaMood's Waystones datapack in a village are named after it (English name). */
 	public boolean waystoneNames = true;
 	/**
@@ -108,6 +111,11 @@ public final class ErrandsConfig {
 	public boolean talkMenu = true;
 	/** Right-clicking a village bell opens the errand board (sneak + right-click still rings it). */
 	public boolean bellOpensBoard = true;
+	/**
+	 * Worlds where the mod stays out and villagers are vanilla: a dimension id ("minecraft:the_nether") or, on Paper,
+	 * a world name ("world_nether"). Villages and standing there are kept and come back when the world is removed.
+	 */
+	public List<String> disabledWorlds = new ArrayList<>();
 	/** How far from the bell villagers of that village are searched for. */
 	public int villageRadius = 64;
 	/** "!" above villagers with an errand for you, "?" when you can hand one in (only you see them). */
@@ -175,6 +183,8 @@ public final class ErrandsConfig {
 
 	private ErrandsConfig sanitized() {
 		if (language == null || language.isBlank()) language = "auto";
+		disabledWorlds = disabledWorlds == null ? new ArrayList<>()
+			: new ArrayList<>(disabledWorlds.stream().filter(w -> w != null && !w.isBlank()).map(String::strip).distinct().toList());
 		if (chartLook == null || !List.of("auto", "globe", "dnt").contains(chartLook.toLowerCase(Locale.ROOT))) chartLook = "auto";
 		if (errandsPerLevel == null || errandsPerLevel.length != 5) errandsPerLevel = new ErrandsConfig().errandsPerLevel;
 		for (int i = 0; i < 5; i++) errandsPerLevel[i] = Math.clamp(errandsPerLevel[i], 0, 6);

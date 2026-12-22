@@ -506,7 +506,7 @@ public final class AdminCommands {
 		source.sendSuccess(() -> Component.literal(plural(all.size(), "village")), false);
 		for (VillageRegistry.Village v : all) {
 			// From the console there is no language to name an unnamed village in; the id is enough.
-			String name = viewer != null ? ErrandText.villageName(viewer, v.center) : (v.name != null ? v.name : "");
+			String name = viewer != null ? ErrandText.villageName(viewer, v.center) : (v.fixedName() != null ? v.fixedName() : "");
 			var pos = v.center.pos();
 			String tp = "/execute in " + v.center.dimension().identifier() + " run tp @s " + pos.getX() + " " + (pos.getY() + 1) + " " + pos.getZ();
 			MutableComponent line = Component.literal(" #" + v.id).withStyle(ChatFormatting.GRAY)

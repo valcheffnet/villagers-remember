@@ -4,7 +4,9 @@ import com.mojang.brigadier.CommandDispatcher;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
 import net.valcheff.villagersremember.ui.DialogActions;
 import net.valcheff.villagersremember.ui.Icons;
@@ -14,6 +16,7 @@ import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 /**
  * Villagers hand out errands (bring items, hunt monsters) and remember who helped them.
@@ -33,6 +36,13 @@ public final class VillagersRemember {
 
 	public static Identifier id(String path) {
 		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	/** A world listed in disabledWorlds, by dimension id or world name: there villagers stay vanilla. */
+	public static boolean disabledIn(Level level) {
+		List<String> off = ErrandsConfig.INSTANCE.disabledWorlds;
+		if (off.isEmpty() || !(level instanceof ServerLevel world)) return false;
+		return off.contains(world.dimension().identifier().toString()) || off.contains(Platform.get().worldName(world));
 	}
 
 	/** Worlds played while the mod was called Village Errands keep their data in data/villageerrands/. */
