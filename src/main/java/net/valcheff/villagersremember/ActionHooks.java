@@ -221,6 +221,7 @@ public final class ActionHooks {
 	public static void tick(MinecraftServer server) {
 		if (server.getTickCount() % VISIT_INTERVAL != 0) return;
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (VillagersRemember.disabledIn(player.level())) continue;
 			ErrandsData.PlayerState state = ErrandService.state(player);
 			discover(server, player, state);
 			if (Trust.enabled()) {

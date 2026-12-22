@@ -89,7 +89,7 @@ public final class Waystones {
 
 	/** The stored name, the same for everyone: English, or the name a patron gave the village. */
 	public static Component name(VillageRegistry registry, VillageRegistry.Village village) {
-		if (village.name != null) return Component.literal(village.name);
+		if (village.fixedName() != null) return Component.literal(village.fixedName());
 		return Component.literal(Lang.villageNameAt("en_us", registry.nameIndex(village, Lang.villageNameCount())));
 	}
 
