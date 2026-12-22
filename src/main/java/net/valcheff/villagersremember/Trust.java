@@ -230,7 +230,7 @@ public final class Trust {
 	 * It joins the circle on top of the places earned.
 	 */
 	public static void tradedUp(ServerPlayer player, Villager villager) {
-		if (!enabled() || !ErrandGenerator.givesErrands(villager)) return;
+		if (!enabled() || VillagersRemember.disabledIn(villager.level()) || !ErrandGenerator.givesErrands(villager)) return;
 		MinecraftServer server = player.level().getServer();
 		Optional<VillageRegistry.Village> village = VillageRegistry.get(server).villageOf(villager.getUUID());
 		if (village.isEmpty()) return;

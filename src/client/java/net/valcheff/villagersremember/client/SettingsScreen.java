@@ -57,7 +57,7 @@ public class SettingsScreen extends Screen {
 		"villagerNames", List.of("always", "look", "off"));
 
 	static {
-		SECTIONS.put("general", List.of("language", "talkMenu", "bellOpensBoard", "villageRadius", "gradualTrust",
+		SECTIONS.put("general", List.of("language", "talkMenu", "bellOpensBoard", "villageRadius", "disabledWorlds", "gradualTrust",
 			"trustVillageBonus", "maxActiveErrands",
 			"errandsPerLevel", "respectedBonusErrand"));
 		SECTIONS.put("rewards", List.of("emeraldRewards", "xpMultiplier", "tierEmeraldsPerMinute", "marketPremium",
@@ -70,7 +70,7 @@ public class SettingsScreen extends Screen {
 			"contractMaxEmeralds", "contractsForLegend", "groupOrders", "groupOrderDays", "groupOrderScale",
 			"groupRegularDays", "groupRewardEmeralds", "groupMinShare"));
 		SECTIONS.put("display", List.of("showMarkers", "markerRange", "villagerNames", "villagerNameRange", "showTracker",
-			"chartLook", "waystoneNames"));
+			"chartLook", "waystoneNames", "useCountryRoadsNames"));
 	}
 
 	private enum Mode { LOADING, SERVER, LOCAL, DENIED }
@@ -364,7 +364,9 @@ public class SettingsScreen extends Screen {
 	private static String text(JsonElement value) {
 		if (value.isJsonArray()) {
 			List<String> parts = new ArrayList<>();
-			for (JsonElement e : value.getAsJsonArray()) parts.add(number(e));
+			for (JsonElement e : value.getAsJsonArray()) {
+				parts.add(e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? number(e) : e.getAsString());
+			}
 			return String.join(", ", parts);
 		}
 		return value.isJsonPrimitive() && value.getAsJsonPrimitive().isNumber() ? number(value) : value.getAsString();
@@ -388,6 +390,11 @@ public class SettingsScreen extends Screen {
 					if (type == int[].class) array.add(Integer.parseInt(p));
 					else array.add(Double.parseDouble(p));
 				}
+				return array;
+			}
+			if (type == List.class) {
+				JsonArray array = new JsonArray();
+				for (String part : s.split(",")) if (!part.isBlank()) array.add(part.trim());
 				return array;
 			}
 			return new JsonPrimitive(text);
