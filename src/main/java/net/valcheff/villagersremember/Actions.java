@@ -16,7 +16,7 @@ public final class Actions {
 	 * Only actions done after accepting count, because progress is kept on the accepted errand.
 	 */
 	public static void record(ServerPlayer player, Objective.Type type, int amount, Predicate<Objective> matches) {
-		if (amount <= 0 || player.level().getServer() == null) return;
+		if (amount <= 0 || player.level().getServer() == null || VillagersRemember.disabledIn(player.level())) return;
 		ErrandsData data = ErrandsData.get(player.level().getServer());
 		ErrandsData.PlayerState state = data.player(player.getUUID());
 		ErrandsData.Active shownActive = null;

@@ -86,6 +86,7 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.DisplaySlot;
 import net.valcheff.villagersremember.ActionHooks;
 import net.valcheff.villagersremember.AdminCommands;
 import net.valcheff.villagersremember.BlayWaystones;
@@ -230,6 +231,21 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 			// Tracker, "!" marks; then the items arrive: "Errand ready!" title and a "?" above the giver.
 			context.waitTicks(30);
 			context.takeScreenshot("hud-1-tracker-and-marks");
+			// Dying with the tracker on screen: the client keeps its scoreboard, so the respawned player must get the
+			// tracker back without a second "add" for the same objective, which disconnects the client (issue #2).
+			sp.getServer().runCommand("gamerule immediate_respawn true");
+			sp.getServer().runCommand("gamerule keep_inventory true");
+			Vec3 beforeDeath = sp.getServer().computeOnServer(server -> player(server).position());
+			sp.getServer().runOnServer(server -> player(server).kill(server.overworld()));
+			context.waitTicks(40);
+			check(context.computeOnClient(mc -> mc.getConnection() != null && mc.player != null && mc.player.isAlive()),
+				"client connected and alive after respawn");
+			check(context.computeOnClient(mc -> mc.getConnection().scoreboard().getDisplayObjective(DisplaySlot.SIDEBAR) != null),
+				"tracker back after respawn");
+			context.takeScreenshot("hud-1b-tracker-after-respawn");
+			sp.getServer().runCommand("gamerule immediate_respawn false");
+			sp.getServer().runCommand("gamerule keep_inventory false");
+			walkTo(context, sp, beforeDeath);
 			// Bringing the items alone is not enough: the craft counter is separate.
 			sp.getServer().runOnServer(server -> giveTarget(player(server), deliver.objectives().get(1)));
 			context.waitTicks(15);
@@ -271,6 +287,13 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 			after = context.computeOnClient(mc -> mc.screen);
 			check(after instanceof DialogScreen<?>, "after a failed hand-in the screen is " + after);
 			closeScreen(context);
+
+			// With the overworld in disabledWorlds the hunt does not count, villagers are vanilla and the bell only rings.
+			sp.getServer().runOnServer(server -> ErrandsConfig.INSTANCE.disabledWorlds = List.of("minecraft:overworld"));
+			sp.getServer().runOnServer(server -> killTargets(server, kill));
+			check(sp.getServer().computeOnServer(server -> active(server).getFirst().progress[0]) == 0, "hunt counted in a disabled world");
+			disabledWorld(context, sp, kill.villager(), bell);
+			sp.getServer().runOnServer(server -> ErrandsConfig.INSTANCE.disabledWorlds = List.of());
 
 			// The hunt: kill the monsters, "Errand ready!", hand in at the board.
 			sp.getServer().runOnServer(server -> killTargets(server, kill));
@@ -781,6 +804,37 @@ public class ErrandsClientGameTest implements FabricClientGameTest {
 	}
 
 	/** Right-click, then Trade: vanilla's trading screen opens. */
+	/** In a disabled world a right-click on a villager opens vanilla trading at vanilla prices, and the bell just rings. */
+	private static void disabledWorld(ClientGameTestContext context, TestSingleplayerContext sp, UUID id, BlockPos bell) {
+		Vec3 eyes = sp.getServer().computeOnServer(server -> villager(server, id).getEyePosition());
+		Vec3 feet = sp.getServer().computeOnServer(server -> villager(server, id).position());
+		walkTo(context, sp, feet.add(0, 0, 2));
+		context.runOnClient(mc -> mc.player.lookAt(EntityAnchorArgument.Anchor.EYES, eyes));
+		context.waitTicks(3);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitFor(mc -> mc.screen instanceof MerchantScreen, 60);
+		context.waitTicks(5);
+		context.takeScreenshot("disabled-world-trade");
+		String result = context.computeOnClient(mc -> {
+			if (!(mc.player.containerMenu instanceof MerchantMenu menu)) return "no menu";
+			StringBuilder bad = new StringBuilder();
+			for (var offer : menu.getOffers()) {
+				if (offer.getCostA().getCount() != offer.getBaseCostA().getCount()) {
+					bad.append(offer.getBaseCostA().getCount()).append("->").append(offer.getCostA().getCount()).append(' ');
+				}
+			}
+			return bad.toString();
+		});
+		check(result.isEmpty(), "prices in a disabled world: " + result);
+		closeTrade(context);
+		walkTo(context, sp, Vec3.atCenterOf(bell).add(0, -0.5, -2));
+		lookAt(context, bell);
+		context.waitTicks(2);
+		context.getInput().pressKey(options -> options.keyUse);
+		context.waitTicks(20);
+		check(context.computeOnClient(mc -> mc.screen) == null, "the bell opened a dialog in a disabled world");
+	}
+
 	private static void tradeFromGreeting(ClientGameTestContext context, TestSingleplayerContext sp, List<UUID> villagers) {
 		UUID id = villagers.get(6);
 		Vec3 eyes = sp.getServer().computeOnServer(server -> villager(server, id).getEyePosition());

@@ -8,6 +8,7 @@ import io.papermc.paper.plugin.lifecycle.event.types.LifecycleEvents;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.valcheff.villagersremember.Platform;
 import net.valcheff.villagersremember.VillagersRemember;
@@ -50,6 +51,11 @@ public final class PaperPlugin extends JavaPlugin {
 			@Override
 			public String loader() {
 				return "paper";
+			}
+
+			@Override
+			public String worldName(ServerLevel level) {
+				return level.getWorld().getName();
 			}
 
 			/** Payloads go to a client with the mod; a Paper server has no settings screen to answer. */

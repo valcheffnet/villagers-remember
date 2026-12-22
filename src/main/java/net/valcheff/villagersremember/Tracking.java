@@ -24,7 +24,7 @@ public final class Tracking {
 		if (entity instanceof ZombieVillager zombie && entity.level().getServer() != null) {
 			Trust.lost(entity.level().getServer(), zombie.getUUID());
 		}
-		if (!(source.getEntity() instanceof ServerPlayer player)) return;
+		if (!(source.getEntity() instanceof ServerPlayer player) || VillagersRemember.disabledIn(entity.level())) return;
 		if (entity instanceof Villager villager) {
 			penalize(player, villager, ErrandsConfig.INSTANCE.killPenalty);
 			return;
@@ -52,7 +52,7 @@ public final class Tracking {
 	}
 
 	public static void onDamage(LivingEntity entity, DamageSource source, float baseDamage, float damageTaken, boolean blocked) {
-		if (blocked || damageTaken <= 0 || !entity.isAlive()) return;
+		if (blocked || damageTaken <= 0 || !entity.isAlive() || VillagersRemember.disabledIn(entity.level())) return;
 		if (entity instanceof Villager villager && source.getEntity() instanceof ServerPlayer player && !player.isCreative()) {
 			penalize(player, villager, ErrandsConfig.INSTANCE.hitPenalty);
 		}

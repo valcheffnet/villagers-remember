@@ -267,7 +267,7 @@ public final class ErrandText {
 			VillageRegistry registry = VillageRegistry.get(server);
 			var v = registry.byCenter(village);
 			if (v.isPresent()) {
-				if (v.get().name != null) return v.get().name;
+				if (v.get().fixedName() != null) return v.get().fixedName();
 				return Lang.villageNameAt(player, registry.nameIndex(v.get(), Lang.villageNameCount()));
 			}
 		}
