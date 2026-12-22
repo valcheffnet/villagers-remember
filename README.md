@@ -4,7 +4,7 @@
 
 **Server-side. Vanilla clients welcome.**
 
-**Download 0.14.1-beta for Minecraft 26.4:** [Fabric jar](https://github.com/valcheffnet/villagers-remember/releases/download/v0.14.1-beta/villagers-remember-fabric-26.4-0.14.1-beta.jar), [NeoForge jar](https://github.com/valcheffnet/villagers-remember/releases/download/v0.14.1-beta/villagers-remember-neoforge-26.4-0.14.1-beta.jar), [Paper plugin](https://github.com/valcheffnet/villagers-remember/releases/download/v0.14.1-beta/villagers-remember-paper-26.4-0.14.1-beta.jar). The Paper jars for 26.3, 26.2, 26.1.2 and 1.21.11 are on the [0.14.1-beta release page](https://github.com/valcheffnet/villagers-remember/releases/tag/v0.14.1-beta), the Fabric and NeoForge ones on the [0.14.0-beta release page](https://github.com/valcheffnet/villagers-remember/releases/tag/v0.14.0-beta), older versions on the [releases page](https://github.com/valcheffnet/villagers-remember/releases), and the mod is also on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/villagers-remember-quests-trust-fair-trades).
+**Download 0.15.0-beta for Minecraft 26.4:** [Fabric jar](https://github.com/valcheffnet/villagers-remember/releases/download/v0.15.0-beta/villagers-remember-fabric-26.4-0.15.0-beta.jar), [NeoForge jar](https://github.com/valcheffnet/villagers-remember/releases/download/v0.15.0-beta/villagers-remember-neoforge-26.4-0.15.0-beta.jar), [Paper plugin](https://github.com/valcheffnet/villagers-remember/releases/download/v0.15.0-beta/villagers-remember-paper-26.4-0.15.0-beta.jar). The jars for 26.3, 26.2, 26.1.2 and 1.21.11 are on the [0.15.0-beta release page](https://github.com/valcheffnet/villagers-remember/releases/tag/v0.15.0-beta), older versions on the [releases page](https://github.com/valcheffnet/villagers-remember/releases), and the mod is also on [CurseForge](https://www.curseforge.com/minecraft/mc-mods/villagers-remember-quests-trust-fair-trades).
 
 **Questions, bugs or ideas? Come to [Discord](https://discord.com/invite/X6yxJpk9Fz).**
 
@@ -97,6 +97,7 @@ Villagers who trust you put a share of their work aside for you every day. The t
 - A chronicle book with your errands, villages, fame and collection (`/errands book`).
 - A villager who turns into a zombie villager and is cured keeps your standing, errands and name.
 - Works with the Waystones mod (BlayTheNinth) and the KawaMood's Waystones datapack: the waystone in a village is named after it (English name, or the name its patron gave it), so the waystone list shows villages. Waystones a player named keep their name. Setting `waystoneNames`, shown only when one of them is installed.
+- Works with Country Roads (Profet) on Fabric and NeoForge: a village takes the name on its signposts, so the signs and your errands agree. A name the patron gave still wins. Setting `useCountryRoadsNames`.
 - Errands are datapack JSON (`data/<namespace>/errands/*.json`), so packs can add their own.
 
 ## Install
@@ -119,6 +120,7 @@ The same settings live in `config/villagersremember.json`, created on first star
 |---|---|---|
 | `language` | `auto` | Each player's client language, or force one (`en_us`, `bg_bg`, `de_de`, `es_es`, `fr_fr`, `pt_br`, `ru_ru`). |
 | `talkMenu` | `true` | Right-click greets; `false` keeps vanilla right-click trading and puts errands on sneak + right-click. |
+| `disabledWorlds` | `[]` | Worlds where the mod stays out and villagers are vanilla: no greeting or board, vanilla prices, nothing there counts for errands. A dimension id such as `minecraft:the_nether`, or on Paper a world name such as `world_nether`. Villages and standing there come back when you take the world off the list. |
 | `maxActiveErrands` | `5` | Errands one player can carry at once. |
 | `tradeDiscounts` | `true` | Prices by standing. `maxDiscount` 0.40, `maxSurcharge` 0.50, `patronDiscount` 0.45. |
 | `treasuryDailyCap` | `64` | Most emeralds one village pays a day. |
