@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0-beta
+
+- A server can keep the mod out of some worlds by listing them in `disabledWorlds`, as a dimension id (`minecraft:the_nether`) or, on Paper, a world name (`world_nether`). Villagers in those worlds act as in vanilla: right-click opens trading at normal prices, the bell just rings, and nothing you do there counts for errands or costs you standing. The villages and standing there are kept and come back when the world is taken off the list. SebastianMonroe asked for it.
+- With Country Roads installed (Fabric and NeoForge), a village takes the name on its signposts, so the signs and your errands use the same one. A name the patron gave still comes first, and `useCountryRoadsNames` turns it off. KaktussyBabussy asked for it.
+- Dying or leaving the End while the errand tracker was on screen threw you out of the game with "An objective with the name 'villagersremember' already exists". Fixed (issue #2).
+
 ## 0.14.1-beta
 
 - Runs on Minecraft 26.4 too, on Fabric, NeoForge and Paper. NeoForge for 26.4 is still in beta and Paper's 26.4 builds are alphas, so try it on a copy of the world first.
