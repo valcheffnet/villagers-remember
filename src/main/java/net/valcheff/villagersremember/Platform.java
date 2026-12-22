@@ -1,6 +1,7 @@
 package net.valcheff.villagersremember;
 
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.nio.file.Path;
@@ -17,6 +18,11 @@ public final class Platform {
 
 		/** "fabric", "neoforge" or "paper": decides which download page the update notice links to. */
 		String loader();
+
+		/** The world's name as the server admin knows it; Paper uses its own world names. */
+		default String worldName(ServerLevel level) {
+			return level.dimension().identifier().toString();
+		}
 
 		/** Sends a payload to a player whose client has the mod (the caller checks that the client asked). */
 		void send(ServerPlayer player, CustomPacketPayload payload);

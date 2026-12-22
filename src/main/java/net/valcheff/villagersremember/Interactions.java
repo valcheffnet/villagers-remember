@@ -22,7 +22,9 @@ import java.util.Optional;
 /** Shift + right-click on a villager opens its errands; right-click on a bell opens the village board. */
 public final class Interactions {
 	public static InteractionResult onUseEntity(Player player, Level level, InteractionHand hand, Entity entity, EntityHitResult hit) {
-		if (level.isClientSide() || !(player instanceof ServerPlayer sp) || player.isSpectator()) return InteractionResult.PASS;
+		if (level.isClientSide() || !(player instanceof ServerPlayer sp) || player.isSpectator() || VillagersRemember.disabledIn(level)) {
+			return InteractionResult.PASS;
+		}
 		if (entity instanceof WanderingTrader trader) {
 			// A Legend finds rare goods with the wandering trader; the trading itself stays vanilla.
 			if (hand == InteractionHand.MAIN_HAND) Fame.legendGoods(sp, trader);
@@ -50,7 +52,9 @@ public final class Interactions {
 	}
 
 	public static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-		if (level.isClientSide() || !(player instanceof ServerPlayer sp) || player.isSpectator()) return InteractionResult.PASS;
+		if (level.isClientSide() || !(player instanceof ServerPlayer sp) || player.isSpectator() || VillagersRemember.disabledIn(level)) {
+			return InteractionResult.PASS;
+		}
 		if (!ErrandsConfig.INSTANCE.bellOpensBoard || player.isShiftKeyDown()) return InteractionResult.PASS;
 		if (!(level.getBlockState(hit.getBlockPos()).getBlock() instanceof BellBlock)) return InteractionResult.PASS;
 		// During a raid the bell is for ringing.

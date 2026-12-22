@@ -17,7 +17,7 @@ public final class Prices {
 
 	/** Before vanilla reads the gossip: takes back what older versions wrote for this player's errands. */
 	public static void beforeVanilla(Villager villager, Player player) {
-		if (!(player instanceof ServerPlayer sp)) return;
+		if (!(player instanceof ServerPlayer sp) || VillagersRemember.disabledIn(villager.level())) return;
 		ErrandsData.PlayerState state = ErrandService.state(sp);
 		Integer major = state.gossipToClean.remove(villager.getUUID());
 		if (major == null) return;
@@ -28,7 +28,7 @@ public final class Prices {
 
 	/** After vanilla's discounts: ours, as a share of the base price of the first thing the player gives. */
 	public static void apply(Villager villager, Player player) {
-		if (!(player instanceof ServerPlayer sp) || !ErrandsConfig.INSTANCE.tradeDiscounts) return;
+		if (!(player instanceof ServerPlayer sp) || !ErrandsConfig.INSTANCE.tradeDiscounts || VillagersRemember.disabledIn(villager.level())) return;
 		ErrandsData.PlayerState state = ErrandService.state(sp);
 		double factor = Reputation.priceFactor(state, villager.getUUID(), ErrandGenerator.village(villager));
 		if (Math.abs(factor - 1) < 1e-6) return;

@@ -113,8 +113,8 @@ public final class Hud {
 	private static PlayerHud hud(ServerPlayer player) {
 		PlayerHud hud = HUDS.computeIfAbsent(player.getUUID(), k -> new PlayerHud());
 		if (hud.entity != player) {
-			// New player object (join, respawn, other dimension): the client dropped our fake entities and may
-			// have dropped the sidebar, so start over.
+			// New player object (join, respawn, leaving the End): the client dropped our fake entities, so start
+			// over. It keeps its scoreboard for the whole connection, so sidebar() removes the old objective first.
 			hud.entity = player;
 			hud.since = player.level().getServer().getTickCount();
 			hud.markers.clear();
@@ -135,6 +135,8 @@ public final class Hud {
 			ErrandsData.PlayerState state = ErrandService.state(player);
 			checkReady(player, hud, state);
 			if (ErrandsConfig.INSTANCE.showTracker) sidebar(player, hud, state);
+			// No marks or names on the villagers of a disabled world.
+			if (VillagersRemember.disabledIn(player.level())) continue;
 			// Marks start a moment after joining, once the client has received the villagers around it.
 			if (ErrandsConfig.INSTANCE.showMarkers && tick % 20 == 0 && tick - hud.since > 40) markers(player, hud, state);
 			if (tick % 20 == 0 && tick - hud.since > 40) names(player, hud, tick);
@@ -146,7 +148,7 @@ public final class Hud {
 		PlayerHud hud = hud(player);
 		ErrandsData.PlayerState state = ErrandService.state(player);
 		if (ErrandsConfig.INSTANCE.showTracker) sidebar(player, hud, state);
-		if (ErrandsConfig.INSTANCE.showMarkers) markers(player, hud, state);
+		if (ErrandsConfig.INSTANCE.showMarkers && !VillagersRemember.disabledIn(player.level())) markers(player, hud, state);
 	}
 
 	// ---- titles ----
@@ -260,6 +262,8 @@ public final class Hud {
 			.append(Lang.tr(player, "tracker.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
 		if (!hud.sidebar) {
 			Objective objective = objective(title);
+			// The client may still have it (from before a respawn, or another plugin's); removing a missing one is a no-op.
+			player.connection.send(new ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_REMOVE));
 			player.connection.send(new ClientboundSetObjectivePacket(objective, ClientboundSetObjectivePacket.METHOD_ADD));
 			player.connection.send(new ClientboundSetDisplayObjectivePacket(DisplaySlot.SIDEBAR, objective));
 			hud.sidebar = true;

@@ -80,6 +80,8 @@ public final class VillageRegistry extends SavedData {
 		public final int id;
 		public final GlobalPos center;
 		public String name;
+		/** The name on Country Roads' signposts (see {@link CountryRoads}); "" when it has none, null until looked up. */
+		public String roadName;
 		/** The village's patron (one player, see {@link Patron}) and their name for when they are offline. */
 		public UUID patron;
 		public String patronName;
@@ -88,6 +90,12 @@ public final class VillageRegistry extends SavedData {
 		public String waystoneName;
 		public final Set<Long> bells = new LinkedHashSet<>();
 		public final Map<UUID, Resident> residents = new LinkedHashMap<>();
+
+		/** The name every player sees, the same in every language: given by a patron or admin, else Country Roads'. */
+		public String fixedName() {
+			if (name != null) return name;
+			return CountryRoads.active() && roadName != null && !roadName.isEmpty() ? roadName : null;
+		}
 
 		Village(int id, GlobalPos center) {
 			this.id = id;
@@ -245,6 +253,7 @@ public final class VillageRegistry extends SavedData {
 		keep.bells.addAll(gone.bells);
 		keep.residents.putAll(gone.residents);
 		if (keep.name == null) keep.name = gone.name;
+		if (keep.roadName == null || keep.roadName.isEmpty()) keep.roadName = gone.roadName;
 		villages.remove(gone);
 		aliases.put(ErrandsData.villageKey(gone.center), keep.id);
 		aliases.replaceAll((k, id) -> id == gone.id ? keep.id : id);
@@ -286,11 +295,13 @@ public final class VillageRegistry extends SavedData {
 		if (server.getTickCount() % SCAN_INTERVAL != 0) return;
 		VillageRegistry registry = get(server);
 		for (ServerLevel level : server.getAllLevels()) {
+			if (VillagersRemember.disabledIn(level)) continue;
 			long day = ErrandGenerator.day(level);
 			for (Villager villager : level.getEntities(EntityType.VILLAGER, v -> v.isAlive())) {
 				registry.observe(server, villager, day);
 			}
 		}
+		CountryRoads.tick(server, registry);
 	}
 
 	/** Updates where a loaded villager lives. Returns its village, if any. */
@@ -363,6 +374,7 @@ public final class VillageRegistry extends SavedData {
 			Village v = new Village(id, GlobalPos.of(dim, BlockPos.of(t.getLongOr("center", 0L))));
 			String name = t.getStringOr("name", "");
 			v.name = name.isEmpty() ? null : name;
+			v.roadName = t.getString("road_name").orElse(null);
 			String patron = t.getStringOr("patron", "");
 			if (!patron.isEmpty()) {
 				try {
@@ -425,6 +437,7 @@ public final class VillageRegistry extends SavedData {
 			t.putString("dim", v.center.dimension().identifier().toString());
 			t.putLong("center", v.center.pos().asLong());
 			if (v.name != null) t.putString("name", v.name);
+			if (v.roadName != null) t.putString("road_name", v.roadName);
 			if (v.patron != null) {
 				t.putString("patron", v.patron.toString());
 				if (v.patronName != null) t.putString("patron_name", v.patronName);
